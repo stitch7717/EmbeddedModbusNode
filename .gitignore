@@ -1,0 +1,19 @@
+# 构建产物
+firmware/build/
+firmware/build_*/
+tests/build/
+__pycache__/
+.pytest_cache/
+.venv/
+
+# 日志与临时文件
+*.log
+*.map
+.tmp/
+
+# 第三方依赖：不随仓库分发，用 scripts/fetch_deps.sh 拉取
+# （FreeRTOS 内核、Unity、ProtoForge 均为各自上游项目，保留其原始许可）
+vendor/
+
+# ProtoForge 在项目根目录运行产生的运行时数据
+/data/
