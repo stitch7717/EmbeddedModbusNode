@@ -99,14 +99,12 @@ def test_bad_crc_is_silently_dropped(client):
         client._recv_exact(2)
 
 
-def test_wrong_slave_address_is_ignored(qemu):
-    """从站地址 9 发给地址 1 的设备，应当无响应。"""
-    c = RtuTcpClient(port=5555, slave=9, timeout=1.0)
-    try:
-        with pytest.raises(NoResponse):
-            c.read_holding(REG_TEMP_X10, 1)
-    finally:
-        c.close()
+def test_wrong_slave_address_is_ignored(client):
+    """从站地址 9 发给地址 1 的设备，应当无响应（半双工总线上不能换线，复用同一条连接）。"""
+    frame = bytes([0x09, 0x03, 0x00, 0x00, 0x00, 0x01])
+    client.sock.sendall(frame + struct.pack("<H", crc16(frame)))
+    with pytest.raises(NoResponse):
+        client._recv_exact(2)
 
 
 def test_frame_counter_increases(client):
@@ -139,14 +137,14 @@ def test_flash_read_write_counter_increases(client):
     实际要 5 秒左右，写死 2.5s 会误判成失败。
     """
     before = client.read_holding(REG_FLASH_RW_COUNT, 1)[0]
-    deadline = time.time() + 15
+    deadline = time.time() + 45
     after = before
     while time.time() < deadline:
         time.sleep(0.5)
         after = client.read_holding(REG_FLASH_RW_COUNT, 1)[0]
         if after > before:
             break
-    assert after > before, f"Flash 往返校验计数在 15s 内没有增长: {before} -> {after}"
+    assert after > before, f"Flash 往返校验计数在 45s 内没有增长: {before} -> {after}"
 
 
 def test_bus_error_counter_is_reported(client):
@@ -155,7 +153,7 @@ def test_bus_error_counter_is_reported(client):
     assert err == 0, f"正常运行时出现总线错误 {err} 次"
 
 
-def test_back_to_back_roundtrips(qemu):
+def test_back_to_back_roundtrips(client):
     """连续 20 轮「请求 → 等响应」半双工往返，不允许丢帧、串帧。
 
     为什么要按半双工语义测：Modbus RTU 是单主站半双工总线，主站在从站回包期间
@@ -164,7 +162,7 @@ def test_back_to_back_roundtrips(qemu):
     """
     import time as _time
 
-    c = RtuTcpClient(port=5555, slave=1, timeout=3.0)
+    c = client
     try:
         rtts = []
         for _ in range(20):

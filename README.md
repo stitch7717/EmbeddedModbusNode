@@ -10,14 +10,14 @@
 
 ```
 embedded/
-├── firmware/                 # 固件（本项目主体，自己写的代码）
-│   ├── bsp/                  # 启动代码 + 链接脚本（手写，不依赖厂商驱动库）
+├── firmware/                 # 固件：板级驱动 + 业务任务 + 启动代码
+│   ├── bsp/                  # 手写中断向量表与链接脚本（不依赖厂商驱动库）
 │   ├── include/              # FreeRTOSConfig.h、板级寄存器定义
-│   ├── src/                  # UART 驱动、Modbus RTU 协议栈、SPI Flash/I2C 设备模型、寄存器表、主程序
+│   ├── src/                  # UART 驱动、三任务调度、总线任务、主程序
 │   └── cmake/                # arm-none-eabi 工具链定义
-├── tests/                    # 三层测试
-│   ├── test_modbus_rtu.c     # Unity 协议栈单测（主机运行，无需硬件）
-│   ├── test_bus_devices.c    # Unity SPI Flash / I2C 传感器设备模型单测
+├── lib/modbus_core/          # 协议栈与设备模型（独立库，git submodule 引入）
+│                            # 上游仓库：https://github.com/stitch7717/ModbusRTU_Core
+├── tests/                    # 端到端与平台验收
 │   ├── test_modbus_e2e.py    # pytest 端到端（QEMU 虚拟串口，16 例）
 │   ├── test_protoforge_platform.py  # pytest 平台/工装验收（6 例）
 │   ├── test_protoforge_mqtt.py      # pytest MQTT 通道验收（6 例）
@@ -119,7 +119,13 @@ scripts/test_all.sh
 第三方依赖不随仓库分发（仓库里只有自己写的代码），首次克隆后执行：
 
 ```bash
-bash scripts/fetch_deps.sh      # 拉取 FreeRTOS-Kernel、Unity、ProtoForge 到 vendor/
+# 克隆时带上子模块（协议栈库）
+git clone --recursive https://github.com/stitch7717/EmbeddedModbusNode.git
+# 已经克隆过的补一下：
+git submodule update --init --recursive
+
+# 拉取 FreeRTOS 内核、Unity、ProtoForge 到 vendor/
+bash scripts/fetch_deps.sh
 ```
 
 `vendor/` 里都是上游项目，保留各自的原始许可，改它们之前先看清 license。

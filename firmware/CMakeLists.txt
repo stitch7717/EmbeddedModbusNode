@@ -12,14 +12,13 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 option(APP_DEBUG_LOG "启用 UART 调试日志（会干扰 Modbus 帧流）" OFF)
 
 # ---------- 源文件 ----------
+# 协议栈与总线设备模型来自独立库（来源：ModbusRTU_Core 仓库，本仓库以 submodule 引入）
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../lib/modbus_core ${CMAKE_BINARY_DIR}/modbus_core)
+
 set(APP_SOURCES
     bsp/startup.c
     src/app_main.c
     src/uart.c
-    src/modbus_rtu.c
-    src/regs.c
-    src/spi_flash_sim.c
-    src/i2c_temp_sim.c
 )
 
 set(KERNEL_SOURCES
@@ -35,6 +34,8 @@ set(KERNEL_SOURCES
 )
 
 add_executable(modbus_node.elf ${APP_SOURCES} ${KERNEL_SOURCES})
+
+target_link_libraries(modbus_node.elf PRIVATE modbus_core)
 
 target_include_directories(modbus_node.elf PRIVATE
     include

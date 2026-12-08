@@ -13,13 +13,14 @@ echo "===== 1/3 编译固件 ====="
 
 echo
 echo "===== 2/3 主机单元测试（Unity，无需硬件） ====="
-cmake -S "$ROOT/tests" -B "$ROOT/tests/build" -G Ninja \
+cmake -S "$ROOT/lib/modbus_core" -B "$ROOT/lib/modbus_core/build" -G Ninja \
       -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
       -DCMAKE_C_COMPILER="C:/msys64/ucrt64/bin/gcc.exe" \
-      -DCMAKE_BUILD_TYPE=Debug
-cmake --build "$ROOT/tests/build"
-"$ROOT/tests/build/test_modbus_rtu.exe"
-"$ROOT/tests/build/test_bus_devices.exe"
+      -DMODBUS_CORE_BUILD_TESTS=ON \
+      -DUNITY_DIR="$ROOT/vendor/Unity"
+cmake --build "$ROOT/lib/modbus_core/build"
+"$ROOT/lib/modbus_core/build/test_modbus_rtu.exe"
+"$ROOT/lib/modbus_core/build/test_bus_devices.exe"
 
 echo
 echo "===== 3/3 QEMU 端到端测试（pytest + 虚拟串口） ====="

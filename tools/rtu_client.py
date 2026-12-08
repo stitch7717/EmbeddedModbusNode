@@ -70,7 +70,11 @@ class RtuTcpClient:
 
         # 按「静默间隔」收整帧，而不是按功能码猜长度：
         # QEMU 的 TCP 串口会把一帧拆成多个 TCP 段，按结构一次读容易读到半帧，
-        # 真实串口也是靠 3.5 字符静默判帧，这里用 50ms 空闲作为帧结束标志。
+        # 真实串口也是靠 3.5 字符静默判帧，这里用空闲间隔作为帧结束标志。
+        #
+        # 空闲窗口取 250ms 而不是 50ms：QEMU 不是实时系统，实测 tick 周期在
+        # 5~15ms 之间随宿主机负载浮动，从站按 t3.5 判帧后回包可能晚于 60ms，
+        # 窗口太小会把「慢」误判成「没响应」。
         full = self._read_until_idle()
 
         if len(full) < 4:
@@ -83,7 +87,14 @@ class RtuTcpClient:
         self._check_crc(full)
         return full
 
-    def _read_until_idle(self, idle: float = 0.05, max_len: int = 300) -> bytes:
+    def drain(self, idle: float = 0.05) -> bytes:
+        """丢弃接收缓冲里的残留字节（用例之间做隔离）。"""
+        try:
+            return self._read_until_idle(idle=idle) or b""
+        except NoResponse:
+            return b""
+
+    def _read_until_idle(self, idle: float = 0.25, max_len: int = 300) -> bytes:
         buf = b""
         prev_timeout = self.sock.gettimeout()
         self.sock.settimeout(idle)

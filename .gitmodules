@@ -1,0 +1,3 @@
+[submodule "lib/modbus_core"]
+	path = lib/modbus_core
+	url = https://github.com/stitch7717/ModbusRTU_Core.git

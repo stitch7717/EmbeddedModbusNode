@@ -7,6 +7,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# 协议栈库（submodule）先初始化，否则固件编译会找不到头文件
+if [ -d .git ]; then
+    echo "初始化子模块 lib/modbus_core ..."
+    env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
+        git submodule update --init --recursive || echo "子模块初始化失败，请手动执行 git submodule update --init"
+fi
+
 mkdir -p vendor
 
 clone() {
